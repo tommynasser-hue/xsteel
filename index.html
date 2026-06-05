@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X STEEL PRO</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#2563eb;--primary-light:#dbeafe;--secondary:#7c3aed;--secondary-light:#ede9fe;--emerald:#059669;--emerald-light:#d1fae5;--rose:#e11d48;--rose-light:#ffe4e6;--amber:#d97706;--amber-light:#fef3c7;--cyan:#0891b2;--slate-50:#f8fafc;--slate-100:#f1f5f9;--slate-200:#e2e8f0;--slate-300:#cbd5e1;--slate-400:#94a3b8;--slate-500:#64748b;--slate-600:#475569;--slate-700:#334155;--slate-800:#1e293b;--slate-900:#0f172a;--white:#fff;--radius:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:24px;--transition:all .25s cubic-bezier(.4,0,.2,1)}
+body{font-family:'Cairo',sans-serif;background:linear-gradient(135deg,#f0f4ff 0%,#faf5ff 50%,#ecfeff 100%);color:var(--slate-800);font-size:14px;line-height:1.6;min-height:100vh}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--slate-300);border-radius:3px}
+.loading-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#0f172a,#1e1b4b);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;transition:opacity .5s}
+.loading-overlay.hide{opacity:0;pointer-events:none}
+.loading-spinner{width:50px;height:50px;border:4px solid rgba(255,255,255,.2);border-top-color:#60a5fa;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:18px;font-weight:700;margin-bottom:8px}
+.loading-sub{font-size:12px;color:var(--slate-400);margin-bottom:20px}
+.loading-status{font-size:13px;color:#60a5fa;padding:8px 20px;background:rgba(96,165,250,.1);border-radius:20px;border:1px solid rgba(96,165,250,.2)}
+.top-bar{background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 40%,#172554 100%);color:#fff;padding:0 28px;height:60px;display:flex;align-items:center;justify-content:space-between;position:fixed;top:0;left:0;right:0;z-index:1000;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.top-bar::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#2563eb,#7c3aed,#db2777,#ea580c,#059669)}
+.logo-area{display:flex;align-items:center;gap:12px}
+.logo-box{width:42px;height:42px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:#fff;box-shadow:0 4px 15px rgba(37,99,235,.4)}
+.logo-text .name{font-size:22px;font-weight:900;background:linear-gradient(135deg,#60a5fa,#c084fc,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-text .sub{font-size:10px;color:var(--slate-400)}
+.top-left{display:flex;align-items:center;gap:16px}
+.clock-box{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.08);padding:6px 18px;border-radius:25px;border:1px solid rgba(255,255,255,.1)}
+.clock-box .time{font-size:17px;font-weight:700;color:#60a5fa}
+.clock-box .date{font-size:11px;color:var(--slate-400);border-right:1px solid rgba(255,255,255,.15);padding-right:14px}
+.sync-badge{display:flex;align-items:center;gap:6px;font-size:11px;padding:5px 14px;border-radius:20px;border:1px solid}
+.sync-badge.online{color:#34d399;background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.2)}
+.sync-badge.offline{color:#f87171;background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.2)}
+.sync-badge.saving{color:#fbbf24;background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.2)}
+.sync-badge.local{color:#a78bfa;background:rgba(167,139,250,.1);border-color:rgba(167,139,250,.2)}
+.sync-dot{width:8px;height:8px;border-radius:50%;animation:pulse 2s infinite}
+.sync-badge.online .sync-dot{background:#34d399}
+.sync-badge.offline .sync-dot{background:#f87171}
+.sync-badge.saving .sync-dot{background:#fbbf24}
+.sync-badge.local .sync-dot{background:#a78bfa}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.user-btn{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);padding:5px 14px 5px 7px;border-radius:25px;cursor:pointer;border:1px solid rgba(255,255,255,.1)}
+.user-avatar{width:30px;height:30px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+.user-btn>span{font-size:12px;color:var(--slate-300)}
+.nav-bar{background:#fff;border-bottom:1px solid var(--slate-200);padding:0 28px;height:52px;display:flex;align-items:center;position:fixed;top:60px;left:0;right:0;z-index:999;box-shadow:0 2px 10px rgba(0,0,0,.04);overflow-x:auto}
+.nav-tabs{display:flex;gap:3px;height:100%;align-items:center}
+.nav-tab{display:flex;align-items:center;gap:7px;padding:8px 18px;height:42px;border:none;background:none;color:var(--slate-600);font-family:'Cairo';font-size:13px;font-weight:600;cursor:pointer;border-radius:8px;white-space:nowrap}
+.nav-tab:hover{background:var(--primary-light);color:var(--primary)}
+.nav-tab.active{background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.3)}
+.nav-tab svg{width:18px;height:18px}
+.main{margin-top:112px;padding:24px 28px;min-height:calc(100vh - 112px)}
+.page{display:none}.page.active{display:block;animation:fadeUp .3s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-bottom:24px}
+.stat-card{border-radius:16px;padding:22px;position:relative;overflow:hidden;color:#fff}
+.stat-card:hover{transform:translateY(-4px);box-shadow:0 20px 25px -5px rgba(0,0,0,.1)}
+.stat-card.c1{background:linear-gradient(135deg,#1e40af,#3b82f6)}
+.stat-card.c2{background:linear-gradient(135deg,#065f46,#10b981)}
+.stat-card.c3{background:linear-gradient(135deg,#7c2d12,#f97316)}
+.stat-card.c4{background:linear-gradient(135deg,#7e22ce,#a855f7)}
+.stat-card .s-top{display:flex;justify-content:space-between;margin-bottom:10px}
+.stat-card .s-title{font-size:13px;opacity:.85}
+.stat-card .s-icon{width:44px;height:44px;background:rgba(255,255,255,.2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.stat-card .s-val{font-size:26px;font-weight:900}
+.stat-card .s-sub{font-size:11px;opacity:.7}
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.1);border:1px solid var(--slate-200);margin-bottom:20px;overflow:hidden}
+.card-head{padding:16px 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:2px solid transparent}
+.card-head.blue{border-bottom-color:#3b82f6;background:linear-gradient(to left,#eff6ff,#fff)}
+.card-head.green{border-bottom-color:#10b981;background:linear-gradient(to left,#ecfdf5,#fff)}
+.card-head.purple{border-bottom-color:#8b5cf6;background:linear-gradient(to left,#f5f3ff,#fff)}
+.card-head.rose{border-bottom-color:#f43f5e;background:linear-gradient(to left,#fff1f2,#fff)}
+.card-head.amber{border-bottom-color:#f59e0b;background:linear-gradient(to left,#fffbeb,#fff)}
+.card-head.cyan{border-bottom-color:#06b6d4;background:linear-gradient(to left,#ecfeff,#fff)}
+.card-head h3{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg label{font-size:12px;font-weight:600;color:var(--slate-600)}
+.fg label .req{color:var(--rose);font-weight:800}
+.fc{height:42px;padding:0 14px;border:2px solid var(--slate-200);border-radius:8px;font-family:'Cairo';font-size:13px;color:var(--slate-800);background:#fff;outline:none;width:100%}
+.fc:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(37,99,235,.1)}
+.fc.ro{background:var(--slate-50);color:var(--slate-600)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 22px;border:none;border-radius:8px;font-family:'Cairo';font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn-blue{background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.3)}
+.btn-green{background:linear-gradient(135deg,#059669,#10b981);color:#fff;box-shadow:0 4px 12px rgba(5,150,105,.3)}
+.btn-red{background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff}
+.btn-purple{background:linear-gradient(135deg,#7c3aed,#8b5cf6);color:#fff}
+.btn-amber{background:linear-gradient(135deg,#d97706,#f59e0b);color:#fff}
+.btn-outline{background:#fff;color:var(--slate-600);border:2px solid var(--slate-200)}
+.btn-outline:hover{background:var(--slate-50)}
+.btn-sm{padding:5px 12px;font-size:12px;height:30px;border-radius:6px}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+.tw{overflow-x:auto;border-radius:12px;border:1px solid var(--slate-200)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead.th-blue{background:linear-gradient(135deg,#1e40af,#3b82f6)}
+thead.th-green{background:linear-gradient(135deg,#065f46,#10b981)}
+thead.th-purple{background:linear-gradient(135deg,#5b21b6,#8b5cf6)}
+thead.th-rose{background:linear-gradient(135deg,#9f1239,#f43f5e)}
+thead.th-amber{background:linear-gradient(135deg,#92400e,#f59e0b)}
+thead.th-cyan{background:linear-gradient(135deg,#155e75,#06b6d4)}
+thead th{padding:11px 14px;text-align:right;font-weight:600;font-size:12px;white-space:nowrap;color:#fff}
+tbody tr{border-bottom:1px solid var(--slate-100)}
+tbody tr:nth-child(even){background:var(--slate-50)}
+tbody tr:hover{background:linear-gradient(to left,#dbeafe,#e0e7ff)!important}
+tbody td{padding:10px 14px;white-space:nowrap}
+td:first-child{font-weight:700;color:var(--primary)}
+tfoot td{padding:10px 14px;font-weight:700;background:var(--slate-100)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700}
+.b-green{background:#d1fae5;color:#065f46;border:1px solid #a7f3d0}
+.b-red{background:#ffe4e6;color:#9f1239;border:1px solid #fecdd3}
+.b-amber{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+.b-blue{background:#dbeafe;color:#1e40af;border:1px solid #bfdbfe}
+.b-purple{background:#ede9fe;color:#5b21b6;border:1px solid #ddd6fe}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:2000;backdrop-filter:blur(6px)}
+.modal-bg.show{display:flex;align-items:center;justify-content:center}
+.modal{background:#fff;border-radius:24px;width:95%;max-height:92vh;overflow-y:auto;animation:mSlide .3s}
+.modal.w6{max-width:600px}.modal.w7{max-width:750px}.modal.w10{max-width:1050px}
+.modal-h{padding:18px 24px;border-bottom:2px solid var(--slate-100);display:flex;justify-content:space-between;align-items:center}
+.modal-h.mh-blue{background:linear-gradient(to left,#eff6ff,#fff)}
+.modal-h.mh-green{background:linear-gradient(to left,#ecfdf5,#fff)}
+.modal-h.mh-purple{background:linear-gradient(to left,#f5f3ff,#fff)}
+.modal-h h3{font-size:16px;font-weight:700}
+.modal-x{width:34px;height:34px;border:none;background:var(--slate-100);font-size:18px;cursor:pointer;border-radius:50%;color:var(--slate-500)}
+.modal-x:hover{background:var(--rose-light);color:var(--rose)}
+.modal-b{padding:22px}
+.modal-f{padding:14px 24px;border-top:2px solid var(--slate-100);display:flex;justify-content:flex-end;gap:8px;background:var(--slate-50)}
+@keyframes mSlide{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.inv-sec{border:2px solid var(--slate-200);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.inv-sec-t{padding:10px 16px;font-weight:700;font-size:13px;border-bottom:1px solid var(--slate-200)}
+.inv-sec-t.ist-blue{background:linear-gradient(to left,#eff6ff,#dbeafe);color:var(--primary)}
+.inv-sec-t.ist-green{background:linear-gradient(to left,#ecfdf5,#d1fae5);color:var(--emerald)}
+.inv-sec-t.ist-purple{background:linear-gradient(to left,#f5f3ff,#ede9fe);color:var(--secondary)}
+.inv-sec-t.ist-amber{background:linear-gradient(to left,#fffbeb,#fef3c7);color:var(--amber)}
+.inv-sec-b{padding:16px}
+.grand-box{padding:18px 24px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;margin-top:16px;color:#fff}
+.grand-box.gb-blue{background:linear-gradient(135deg,#1e40af,#3b82f6)}
+.grand-box.gb-green{background:linear-gradient(135deg,#065f46,#10b981)}
+.grand-box .gb-label{font-size:12px;opacity:.85}
+.grand-box .gb-val{font-size:30px;font-weight:900}
+.code-display{background:linear-gradient(135deg,#0f172a,#1e293b);border:2px solid var(--slate-600);border-radius:8px;padding:12px 20px;text-align:center;font-family:monospace;font-size:20px;font-weight:700;color:#60a5fa;letter-spacing:3px}
+.stabs{display:flex;gap:4px;padding:6px;background:var(--slate-100);border-radius:12px;margin-bottom:18px}
+.stab{flex:1;padding:9px 14px;border:none;background:none;font-family:'Cairo';font-size:12px;font-weight:600;cursor:pointer;border-radius:8px;color:var(--slate-500)}
+.stab.active{background:#fff;color:var(--primary);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.scontent{display:none}.scontent.active{display:block}
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.sum-box{padding:16px 20px;border-radius:12px;text-align:center;color:#fff}
+.sum-box .sl{font-size:11px;opacity:.9;margin-bottom:4px}
+.sum-box .sv{font-size:20px;font-weight:900}
+.sb-blue{background:linear-gradient(135deg,#1e40af,#3b82f6)}
+.sb-green{background:linear-gradient(135deg,#065f46,#10b981)}
+.sb-red{background:linear-gradient(135deg,#9f1239,#f43f5e)}
+.sb-purple{background:linear-gradient(135deg,#5b21b6,#8b5cf6)}
+.sb-amber{background:linear-gradient(135deg,#92400e,#f59e0b)}
+.sb-cyan{background:linear-gradient(135deg,#155e75,#06b6d4)}
+.amt{font-weight:700}
+.amt-blue{color:#2563eb}.amt-green{color:#059669}.amt-red{color:#dc2626}.amt-purple{color:#7c3aed}.amt-big{font-size:16px}
+.toast-c{position:fixed;bottom:24px;left:24px;z-index:3000;display:flex;flex-direction:column;gap:8px}
+.toast{padding:14px 22px;border-radius:12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;min-width:300px;animation:tIn .3s;box-shadow:0 10px 15px -3px rgba(0,0,0,.1)}
+.toast.t-ok{background:linear-gradient(135deg,#065f46,#10b981);color:#fff}
+.toast.t-err{background:linear-gradient(135deg,#9f1239,#f43f5e);color:#fff}
+.toast.t-info{background:linear-gradient(135deg,#1e40af,#3b82f6);color:#fff}
+@keyframes tIn{from{transform:translateX(-100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.empty{text-align:center;padding:40px 20px;color:var(--slate-400)}
+.empty h4{color:var(--slate-500)}
+.paid-row{background:linear-gradient(to left,#ecfdf5,#d1fae5)!important}
+.paid-check{color:#059669;font-size:16px;margin-right:6px}
+.badge-paid{background:linear-gradient(135deg,#10b981,#059669)!important;color:#fff!important;border:none!important;padding:5px 14px!important}
+.toast2{padding:18px 22px;border-radius:14px;color:#fff;display:flex;align-items:center;gap:14px;min-width:350px;box-shadow:0 15px 35px rgba(0,0,0,.25);margin-top:10px}
+.toast2.pay{background:linear-gradient(135deg,#065f46,#10b981)}
+.toast2 .t2-icon{width:48px;height:48px;background:rgba(255,255,255,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px}
+.toast2 .t2-text{flex:1}
+.toast2 .t2-title{font-weight:800;font-size:15px}
+.toast2 .t2-body{font-size:12px;opacity:.9}
+.pay-progress{height:12px;background:var(--slate-200);border-radius:6px;overflow:hidden;margin:16px 0}
+.pay-progress-bar{height:100%;background:linear-gradient(90deg,#059669,#10b981);transition:width .5s}
+.pay-quick-btns{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.pay-quick-btn{padding:8px 16px;border:2px solid var(--slate-200);border-radius:8px;background:#fff;font-family:'Cairo';font-size:12px;font-weight:600;cursor:pointer}
+.pay-quick-btn:hover{border-color:var(--primary);background:var(--primary-light)}
+.pay-quick-btn.active{border-color:#059669;background:#d1fae5;color:#059669}
+@media print{.top-bar,.nav-bar{display:none!important}.main{margin-top:0;padding:10px}body{background:#fff}}
+@media(max-width:768px){.dash-grid{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:1fr}.main{padding:16px}.top-bar{padding:0 12px}}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadOv"><div class="loading-spinner"></div><div class="loading-text">X STEEL PRO</div><div class="loading-sub">نظام إدارة المبيعات والمخزون</div><div class="loading-status" id="loadStatus">جاري الاتصال...</div></div>
+
+<div class="top-bar">
+<div class="logo-area"><div class="logo-box">XS</div><div class="logo-text"><div class="name">X STEEL PRO</div><div class="sub">نظام إدارة متكامل</div></div></div>
+<div class="top-left">
+<div class="sync-badge local" id="syncB"><div class="sync-dot"></div><span id="syncT">جاري الاتصال</span></div>
+<div class="clock-box"><div class="date" id="cDate"></div><div class="time" id="cTime"></div></div>
+<div class="user-btn" onclick="togUser()"><div class="user-avatar" id="uAv">1</div><span id="uNm">مستخدم 1</span></div>
+</div></div>
+
+<nav class="nav-bar"><div class="nav-tabs">
+<button class="nav-tab active" onclick="go('dash',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>الرئيسية</button>
+<button class="nav-tab" onclick="go('sinv',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>المبيعات</button>
+<button class="nav-tab" onclick="go('pinv',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/></svg>المشتريات</button>
+<button class="nav-tab" onclick="go('items',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>الأصناف</button>
+<button class="nav-tab" onclick="go('coll',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16"/><line x1="1" y1="10" x2="23" y2="10"/></svg>التحصيل</button>
+<button class="nav-tab" onclick="go('exp',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>المصروفات</button>
+<button class="nav-tab" onclick="go('ppl',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>العملاء</button>
+<button class="nav-tab" onclick="go('rpt',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>التقارير</button>
+</div></nav>
+
+<div class="toast-c" id="toastC"></div>
+
+<div class="main">
+
+<div class="page active" id="p-dash">
+<div class="dash-grid">
+<div class="stat-card c1"><div class="s-top"><div><div class="s-title">إجمالي المبيعات</div></div><div class="s-icon">📊</div></div><div class="s-val" id="dS">0.00</div><div class="s-sub">جنيه</div></div>
+<div class="stat-card c2"><div class="s-top"><div><div class="s-title">إجمالي المشتريات</div></div><div class="s-icon">🛒</div></div><div class="s-val" id="dP">0.00</div><div class="s-sub">جنيه</div></div>
+<div class="stat-card c3"><div class="s-top"><div><div class="s-title">إجمالي التحصيل</div></div><div class="s-icon">💰</div></div><div class="s-val" id="dC">0.00</div><div class="s-sub">جنيه</div></div>
+<div class="stat-card c4"><div class="s-top"><div><div class="s-title">صافي الأرباح</div></div><div class="s-icon">📈</div></div><div class="s-val" id="dPr">0.00</div><div class="s-sub">جنيه</div></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+<div class="card"><div class="card-head blue"><h3>📋 آخر الفواتير</h3></div><div class="tw"><table><thead class="th-blue"><tr><th>رقم</th><th>العميل</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody id="dST"></tbody></table></div></div>
+<div class="card"><div class="card-head green"><h3>📦 المخزون</h3></div><div class="tw"><table><thead class="th-green"><tr><th>الكود</th><th>الصنف</th><th>المتبقي</th><th>الحالة</th></tr></thead><tbody id="dIK"></tbody></table></div></div>
+</div></div>
+
+<div class="page" id="p-sinv"><div class="card"><div class="card-head blue"><h3>📄 فواتير المبيعات</h3><div class="btn-group"><button class="btn btn-blue" onclick="openSI()">+ فاتورة جديدة</button><button class="btn btn-outline" onclick="expCSV('s')">📥 تصدير</button></div></div><div class="tw"><table><thead class="th-blue"><tr><th>رقم</th><th>التاريخ</th><th>العميل</th><th>الأساسي</th><th>خصم</th><th>بعد الخصم</th><th>ق.م</th><th>الشامل</th><th>محصل</th><th>متبقي</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="siT"></tbody></table></div></div></div>
+
+<div class="page" id="p-pinv"><div class="card"><div class="card-head green"><h3>🛒 فواتير الشراء</h3><button class="btn btn-green" onclick="openPI()">+ فاتورة جديدة</button></div><div class="tw"><table><thead class="th-green"><tr><th>رقم</th><th>التاريخ</th><th>المورد</th><th>الأساسي</th><th>خصم</th><th>بعد الخصم</th><th>ق.م</th><th>الشامل</th><th>مدفوع</th><th>متبقي</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="piT"></tbody></table></div></div></div>
+
+<div class="page" id="p-items">
+<div class="stabs"><button class="stab active" onclick="stab('itd',this)">الأصناف</button><button class="stab" onclick="stab('wh',this)">المخازن</button><button class="stab" onclick="stab('stk',this)">المخزون</button></div>
+<div class="scontent active" id="sc-itd"><div class="card"><div class="card-head purple"><h3>📦 الأصناف</h3><button class="btn btn-purple" onclick="openIt()">+ صنف</button></div><div class="tw"><table><thead class="th-purple"><tr><th>الكود</th><th>الصنف</th><th>الفئة</th><th>الوحدة</th><th>إجراءات</th></tr></thead><tbody id="itT"></tbody></table></div></div></div>
+<div class="scontent" id="sc-wh"><div class="card"><div class="card-head amber"><h3>🏭 المخازن</h3><button class="btn btn-amber" onclick="openWH()">+ مخزن</button></div><div class="tw"><table><thead class="th-amber"><tr><th>كود</th><th>اسم</th><th>موقع</th><th>إجراءات</th></tr></thead><tbody id="whT"></tbody></table></div></div></div>
+<div class="scontent" id="sc-stk"><div class="card"><div class="card-head cyan"><h3>📊 تقرير المخزون</h3></div><div class="tw"><table><thead class="th-cyan"><tr><th>كود</th><th>صنف</th><th>وحدة</th><th>مشتريات</th><th>مبيعات</th><th>متبقي</th><th>حالة</th></tr></thead><tbody id="skT"></tbody></table></div></div></div>
+</div>
+
+<div class="page" id="p-coll">
+<div class="stabs"><button class="stab active" onclick="stab('chi',this)">شيكات واردة</button><button class="stab" onclick="stab('csh',this)">كاش</button><button class="stab" onclick="stab('cho',this)">شيكات صادرة</button><button class="stab" onclick="stab('csm',this)">ملخص</button></div>
+<div class="scontent active" id="sc-chi"><div class="card"><div class="card-head green"><h3>📥 شيكات واردة</h3><button class="btn btn-green" onclick="openCI()">+ شيك</button></div><div class="tw"><table><thead class="th-green"><tr><th>رقم</th><th>عميل</th><th>فاتورة</th><th>مبلغ</th><th>استحقاق</th><th>حالة</th><th>إجراءات</th></tr></thead><tbody id="ciT"></tbody></table></div></div></div>
+<div class="scontent" id="sc-csh"><div class="card"><div class="card-head blue"><h3>💵 كاش</h3><button class="btn btn-blue" onclick="openCS()">+ كاش</button></div><div class="tw"><table><thead class="th-blue"><tr><th>رقم</th><th>عميل</th><th>فاتورة</th><th>مبلغ</th><th>تاريخ</th><th>إجراءات</th></tr></thead><tbody id="csT"></tbody></table></div></div></div>
+<div class="scontent" id="sc-cho"><div class="card"><div class="card-head rose"><h3>📤 شيكات صادرة</h3><button class="btn btn-red" onclick="openCO()">+ شيك</button></div><div class="tw"><table><thead class="th-rose"><tr><th>رقم</th><th>جهة</th><th>مبلغ</th><th>استحقاق</th><th>حالة</th><th>إجراءات</th></tr></thead><tbody id="coT"></tbody></table></div></div></div>
+<div class="scontent" id="sc-csm"><div class="card"><div class="card-head purple"><h3>📊 ملخص التحصيل</h3></div><div style="padding:16px"><div class="sum-grid"><div class="sum-box sb-green"><div class="sl">شيكات محصلة</div><div class="sv" id="sm1">0</div></div><div class="sum-box sb-blue"><div class="sl">كاش</div><div class="sv" id="sm2">0</div></div><div class="sum-box sb-red"><div class="sl">شيكات صادرة</div><div class="sv" id="sm3">0</div></div><div class="sum-box sb-purple"><div class="sl">صافي</div><div class="sv" id="sm4">0</div></div></div></div></div></div>
+</div>
+
+<div class="page" id="p-exp"><div class="card"><div class="card-head rose"><h3>💸 المصروفات</h3><button class="btn btn-red" onclick="openEX()">+ مصروف</button></div><div class="tw"><table><thead class="th-rose"><tr><th>رقم</th><th>تاريخ</th><th>نوع</th><th>بيان</th><th>مبلغ</th><th>إجراءات</th></tr></thead><tbody id="exT"></tbody></table></div></div></div>
+
+<div class="page" id="p-ppl">
+<div class="stabs"><button class="stab active" onclick="stab('cl',this)">العملاء</button><button class="stab" onclick="stab('sp',this)">الموردين</button><button class="stab" onclick="stab('cst',this)">كشف حساب عميل</button><button class="stab" onclick="stab('sst',this)">كشف حساب مورد</button></div>
+<div class="scontent active" id="sc-cl"><div class="card"><div class="card-head blue"><h3>👥 العملاء</h3><button class="btn btn-blue" onclick="openCL()">+ عميل</button></div><div class="tw"><table><thead class="th-blue"><tr><th>كود</th><th>اسم</th><th>هاتف</th><th>مستحق</th><th>محصل</th><th>متبقي</th><th>حالة</th><th>إجراءات</th></tr></thead><tbody id="clT"></tbody></table></div></div></div>
+<div class="scontent" id="sc-sp"><div class="card"><div class="card-head green"><h3>🏭 الموردين</h3><button class="btn btn-green" onclick="openSP()">+ مورد</button></div><div class="tw"><table><thead class="th-green"><tr><th>كود</th><th>اسم</th><th>هاتف</th><th>مستحق</th><th>مدفوع</th><th>متبقي</th><th>حالة</th><th>إجراءات</th></tr></thead><tbody id="spT"></tbody></table></div></div></div>
+<div class="scontent" id="sc-cst"><div class="card"><div class="card-head purple"><h3>📋 كشف حساب عميل</h3><select class="fc" id="stCl" onchange="genSt()" style="width:220px;height:38px"><option value="">اختر عميل</option></select></div><div id="stBody"><div class="empty" style="padding:30px"><h4>اختر عميل</h4></div></div></div></div>
+<div class="scontent" id="sc-sst"><div class="card"><div class="card-head green"><h3>📋 كشف حساب مورد</h3><select class="fc" id="stSp" onchange="genSpSt()" style="width:220px;height:38px"><option value="">اختر مورد</option></select></div><div id="stSpBody"><div class="empty" style="padding:30px"><h4>اختر مورد</h4></div></div></div></div>
+</div>
+
+<div class="page" id="p-rpt"><div id="rpBody"></div></div>
+
+</div>
+
+<div class="modal-bg" id="mSI" onclick="cm('mSI')"><div class="modal w10" onclick="event.stopPropagation()">
+<div class="modal-h mh-blue"><h3 id="mSIT">➕ فاتورة مبيعات</h3><button class="modal-x" onclick="cm('mSI')">&times;</button></div>
+<div class="modal-b">
+<div class="inv-sec"><div class="inv-sec-t ist-blue">📋 البيانات</div><div class="inv-sec-b"><div class="form-grid" style="grid-template-columns:repeat(3,1fr)">
+<div class="fg"><label>رقم <span class="req">*</span></label><input class="fc" id="sn"></div>
+<div class="fg"><label>تاريخ <span class="req">*</span></label><input type="date" class="fc" id="sd"></div>
+<div class="fg"><label>عميل <span class="req">*</span></label><select class="fc" id="sc"><option value="">اختر</option></select></div>
+</div></div></div>
+<div class="inv-sec"><div class="inv-sec-t ist-green">📦 البنود</div><div class="inv-sec-b">
+<div class="form-grid" style="grid-template-columns:2fr 1fr 1fr 1fr auto;align-items:end">
+<div class="fg"><label>صنف</label><select class="fc" id="sli"><option value="">اختر</option></select></div>
+<div class="fg"><label>كمية</label><input type="number" class="fc" id="slq" min="0" step="0.01"></div>
+<div class="fg"><label>سعر</label><input type="number" class="fc" id="slp" min="0" step="0.01"></div>
+<div class="fg"><label>إجمالي</label><input class="fc ro" id="slt" readonly></div>
+<div class="fg"><label>&nbsp;</label><button class="btn btn-green" onclick="addSL()" style="height:42px">+ إضافة</button></div>
+</div>
+<div class="tw" style="margin-top:12px"><table><thead class="th-green"><tr><th>#</th><th>صنف</th><th>كمية</th><th>سعر</th><th>إجمالي</th><th></th></tr></thead><tbody id="slT"></tbody><tfoot><tr><td colspan="4" style="text-align:left">إجمالي البنود:</td><td id="slS" class="amt amt-green">0.00</td><td></td></tr></tfoot></table></div>
+</div></div>
+<div class="inv-sec"><div class="inv-sec-t ist-purple">💰 الحسابات</div><div class="inv-sec-b"><div class="form-grid" style="grid-template-columns:repeat(3,1fr)">
+<div class="fg"><label>أساسي</label><input class="fc ro" id="sb" readonly></div>
+<div class="fg"><label>خصم %</label><input type="number" class="fc" id="sdp" value="0" oninput="calcS()"></div>
+<div class="fg"><label>قيمة خصم</label><input class="fc ro" id="sda" readonly></div>
+<div class="fg"><label>بعد الخصم</label><input class="fc ro" id="sad" readonly></div>
+<div class="fg"><label>ق.م %</label><input type="number" class="fc" id="svp" value="14" oninput="calcS()"></div>
+<div class="fg"><label>قيمة ق.م</label><input class="fc ro" id="sva" readonly></div>
+</div><div class="grand-box gb-blue"><div><div class="gb-label">الإجمالي الشامل</div><div class="gb-val" id="sgt">0.00</div></div></div></div></div>
+</div>
+<div class="modal-f"><button class="btn btn-outline" onclick="cm('mSI')">إلغاء</button><button class="btn btn-blue" onclick="saveSI()">💾 حفظ</button></div>
+</div></div>
+
+<div class="modal-bg" id="mPI" onclick="cm('mPI')"><div class="modal w10" onclick="event.stopPropagation()">
+<div class="modal-h mh-green"><h3 id="mPIT">➕ فاتورة شراء</h3><button class="modal-x" onclick="cm('mPI')">&times;</button></div>
+<div class="modal-b">
+<div class="inv-sec"><div class="inv-sec-t ist-green">📋 البيانات</div><div class="inv-sec-b"><div class="form-grid" style="grid-template-columns:repeat(3,1fr)">
+<div class="fg"><label>رقم <span class="req">*</span></label><input class="fc" id="pn"></div>
+<div class="fg"><label>تاريخ <span class="req">*</span></label><input type="date" class="fc" id="pd"></div>
+<div class="fg"><label>مورد <span class="req">*</span></label><select class="fc" id="ps"><option value="">اختر</option></select></div>
+</div></div></div>
+<div class="inv-sec"><div class="inv-sec-t ist-green">📦 البنود</div><div class="inv-sec-b">
+<div class="form-grid" style="grid-template-columns:2fr 1fr 1fr 1fr auto;align-items:end">
+<div class="fg"><label>صنف</label><select class="fc" id="pli"><option value="">اختر</option></select></div>
+<div class="fg"><label>كمية</label><input type="number" class="fc" id="plq" min="0" step="0.01"></div>
+<div class="fg"><label>سعر</label><input type="number" class="fc" id="plp" min="0" step="0.01"></div>
+<div class="fg"><label>إجمالي</label><input class="fc ro" id="plt" readonly></div>
+<div class="fg"><label>&nbsp;</label><button class="btn btn-green" onclick="addPL()" style="height:42px">+ إضافة</button></div>
+</div>
+<div class="tw" style="margin-top:12px"><table><thead class="th-green"><tr><th>#</th><th>صنف</th><th>كمية</th><th>سعر</th><th>إجمالي</th><th></th></tr></thead><tbody id="plT"></tbody><tfoot><tr><td colspan="4" style="text-align:left">إجمالي البنود:</td><td id="plS" class="amt amt-green">0.00</td><td></td></tr></tfoot></table></div>
+</div></div>
+<div class="inv-sec"><div class="inv-sec-t ist-amber">💰 الحسابات</div><div class="inv-sec-b"><div class="form-grid" style="grid-template-columns:repeat(3,1fr)">
+<div class="fg"><label>أساسي</label><input class="fc ro" id="pb" readonly></div>
+<div class="fg"><label>خصم %</label><input type="number" class="fc" id="pdp" value="0" oninput="calcP()"></div>
+<div class="fg"><label>قيمة خصم</label><input class="fc ro" id="pda" readonly></div>
+<div class="fg"><label>بعد الخصم</label><input class="fc ro" id="pad" readonly></div>
+<div class="fg"><label>ق.م %</label><input type="number" class="fc" id="pvp" value="14" oninput="calcP()"></div>
+<div class="fg"><label>قيمة ق.م</label><input class="fc ro" id="pva" readonly></div>
+</div><div class="grand-box gb-green"><div><div class="gb-label">الإجمالي الشامل</div><div class="gb-val" id="pgt">0.00</div></div></div></div></div>
+</div>
+<div class="modal-f"><button class="btn btn-outline" onclick="cm('mPI')">إلغاء</button><button class="btn btn-green" onclick="savePI()">💾 حفظ</button></div>
+</div></div>
+
+<div class="modal-bg" id="mIt" onclick="cm('mIt')"><div class="modal w6" onclick="event.stopPropagation()"><div class="modal-h mh-purple"><h3>➕ صنف</h3><button class="modal-x" onclick="cm('mIt')">&times;</button></div><div class="modal-b"><div class="form-grid" style="grid-template-columns:1fr 1fr"><div class="fg" style="grid-column:span 2"><label>الكود</label><div class="code-display" id="iCd">اختر الفئة</div></div><div class="fg" style="grid-column:span 2"><label>الاسم <span class="req">*</span></label><input class="fc" id="iNm"></div><div class="fg"><label>الفئة <span class="req">*</span></label><select class="fc" id="iCt" onchange="gCd()"><option value="">اختر</option><option value="STL">حديد</option><option value="ALM">ألمنيوم</option><option value="CPR">نحاس</option><option value="PPE">مواسير</option><option value="SHT">ألواح</option><option value="OTH">أخرى</option></select></div><div class="fg"><label>الوحدة <span class="req">*</span></label><select class="fc" id="iUn"><option value="">اختر</option><option>طن</option><option>كيلو</option><option>لفة</option><option>كرتونة</option><option>قطعة</option><option>متر</option></select></div></div></div><div class="modal-f"><button class="btn btn-outline" onclick="cm('mIt')">إلغاء</button><button class="btn btn-purple" onclick="svIt()">💾</button></div></div></div>
+
+<div class="modal-bg" id="mWH" onclick="cm('mWH')"><div class="modal w6" onclick="event.stopPropagation()"><div class="modal-h"><h3>➕ مخزن</h3><button class="modal-x" onclick="cm('mWH')">&times;</button></div><div class="modal-b"><div class="fg" style="margin-bottom:14px"><label>الاسم <span class="req">*</span></label><input class="fc" id="wNm"></div><div class="fg"><label>الموقع</label><input class="fc" id="wLc"></div></div><div class="modal-f"><button class="btn btn-outline" onclick="cm('mWH')">إلغاء</button><button class="btn btn-amber" onclick="svWH()">💾</button></div></div></div>
+
+<div class="modal-bg" id="mCL" onclick="cm('mCL')"><div class="modal w6" onclick="event.stopPropagation()"><div class="modal-h mh-blue"><h3>➕ عميل</h3><button class="modal-x" onclick="cm('mCL')">&times;</button></div><div class="modal-b"><div class="form-grid"><div class="fg" style="grid-column:span 2"><label>الاسم <span class="req">*</span></label><input class="fc" id="cNm"></div><div class="fg"><label>الهاتف</label><input class="fc" id="cPh"></div><div class="fg"><label>العنوان</label><input class="fc" id="cAd"></div></div></div><div class="modal-f"><button class="btn btn-outline" onclick="cm('mCL')">إلغاء</button><button class="btn btn-blue" onclick="svCL()">💾</button></div></div></div>
+
+<div class="modal-bg" id="mSP" onclick="cm('mSP')"><div class="modal w6" onclick="event.stopPropagation()"><div class="modal-h mh-green"><h3>➕ مورد</h3><button class="modal-x" onclick="cm('mSP')">&times;</button></div><div class="modal-b"><div class="form-grid"><div class="fg" style="grid-column:span 2"><label>الاسم <span class="req">*</span></label><input class="fc" id="spN"></div><div class="fg"><label>الهاتف</label><input class="fc" id="spP"></div><div class="fg"><label>العنوان</label><input class="fc" id="spA"></div></div></div><div class="modal-f"><button class="btn btn-outline" onclick="cm('mSP')">إلغاء</button><button class="btn btn-green" onclick="svSP()">💾</button></div></div></div>
+
+<div class="modal-bg" id="mCI" onclick="cm('mCI')"><div class="modal w7" onclick="event.stopPropagation()"><div class="modal-h mh-green"><h3>📥 شيك وارد</h3><button class="modal-x" onclick="cm('mCI')">&times;</button></div><div class="modal-b"><div class="form-grid"><div class="fg"><label>رقم <span class="req">*</span></label><input class="fc" id="cin"></div><div class="fg"><label>عميل <span class="req">*</span></label><select class="fc" id="cic"><option value="">اختر</option></select></div><div class="fg"><label>ربط بفاتورة</label><select class="fc" id="cii"><option value="">بدون</option></select></div><div class="fg"><label>مبلغ <span class="req">*</span></label><input type="number" class="fc" id="cia" min="0" step="0.01"></div><div class="fg"><label>استحقاق</label><input type="date" class="fc" id="cid"></div><div class="fg"><label>حالة</label><select class="fc" id="cis"><option value="تحت التحصيل">تحت التحصيل</option><option value="تم التحصيل">تم التحصيل</option></select></div></div></div><div class="modal-f"><button class="btn btn-outline" onclick="cm('mCI')">إلغاء</button><button class="btn btn-green" onclick="svCI()">💾</button></div></div></div>
+
+<div class="modal-bg" id="mCS" onclick="cm('mCS')"><div class="modal w7" onclick="event.stopPropagation()"><div class="modal-h mh-blue"><h3>💵 كاش</h3><button class="modal-x" onclick="cm('mCS')">&times;</button></div><div class="modal-b"><div class="form-grid"><div class="fg"><label>عميل <span class="req">*</span></label><select class="fc" id="csc"><option value="">اختر</option></select></div><div class="fg"><label>ربط بفاتورة</label><select class="fc" id="csi"><option value="">بدون</option></select></div><div class="fg"><label>مبلغ <span class="req">*</span></label><input type="number" class="fc" id="csa" min="0" step="0.01"></div><div class="fg"><label>تاريخ</label><input type="date" class="fc" id="csd"></div></div></div><div class="modal-f"><button class="btn btn-outline" onclick="cm('mCS')">إلغاء</button><button class="btn btn-blue" onclick="svCS()">💾</button></div></div></div>
+
+<div class="modal-bg" id="mCO" onclick="cm('mCO')"><div class="modal w7" onclick="event.stopPropagation()"><div class="modal-h"><h3>📤 شيك صادر</h3><button class="modal-x" onclick="cm('mCO')">&times;</button></div><div class="modal-b"><div class="form-grid"><div class="fg"><label>رقم <span class="req">*</span></label><input class="fc" id="con"></div><div class="fg"><label>جهة <span class="req">*</span></label><input class="fc" id="cot"></div><div class="fg"><label>مبلغ <span class="req">*</span></label><input type="number" class="fc" id="coa" min="0" step="0.01"></div><div class="fg"><label>استحقاق</label><input type="date" class="fc" id="cod"></div><div class="fg"><label>حالة</label><select class="fc" id="cos"><option value="لم يصرف">لم يصرف</option><option value="تم الصرف">تم الصرف</option></select></div></div></div><div class="modal-f"><button class="btn btn-outline" onclick="cm('mCO')">إلغاء</button><button class="btn btn-red" onclick="svCO()">💾</button></div></div></div>
+
+<div class="modal-bg" id="mEX" onclick="cm('mEX')"><div class="modal w6" onclick="event.stopPropagation()"><div class="modal-h"><h3>💸 مصروف</h3><button class="modal-x" onclick="cm('mEX')">&times;</button></div><div class="modal-b"><div class="form-grid"><div class="fg"><label>نوع <span class="req">*</span></label><select class="fc" id="ext"><option value="">اختر</option><option>ض.ق.مضافة</option><option>خصم تحصيل</option><option>مصاريف ضرائب</option><option>إيجار</option><option>رواتب</option><option>نقل</option><option>مصاريف أخرى</option></select></div><div class="fg"><label>مبلغ <span class="req">*</span></label><input type="number" class="fc" id="exa" min="0" step="0.01"></div><div class="fg"><label>تاريخ</label><input type="date" class="fc" id="exd"></div><div class="fg"><label>بيان</label><input class="fc" id="exs"></div></div></div><div class="modal-f"><button class="btn btn-outline" onclick="cm('mEX')">إلغاء</button><button class="btn btn-red" onclick="svEX()">💾</button></div></div></div>
+
+<div class="modal-bg" id="mPay" onclick="cm('mPay')"><div class="modal w7" onclick="event.stopPropagation()">
+<div class="modal-h mh-green"><h3>💰 تسديد <span id="payNo" style="color:var(--primary)"></span></h3><button class="modal-x" onclick="cm('mPay')">&times;</button></div>
+<div class="modal-b">
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px">
+<div style="padding:16px;border-radius:12px;text-align:center;background:linear-gradient(135deg,#eff6ff,#dbeafe);border:2px solid #93c5fd"><div style="font-size:11px;color:var(--slate-500)">إجمالي</div><div style="font-size:22px;font-weight:900;color:#1e40af" id="payTotal">0</div></div>
+<div style="padding:16px;border-radius:12px;text-align:center;background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:2px solid #6ee7b7"><div style="font-size:11px;color:var(--slate-500)">مدفوع</div><div style="font-size:22px;font-weight:900;color:#059669" id="payPaid">0</div></div>
+<div style="padding:16px;border-radius:12px;text-align:center;background:linear-gradient(135deg,#fff1f2,#ffe4e6);border:2px solid #fda4af"><div style="font-size:11px;color:var(--slate-500)">متبقي</div><div style="font-size:22px;font-weight:900;color:#dc2626" id="payRemain">0</div></div>
+</div>
+<div class="pay-progress"><div class="pay-progress-bar" id="payBar" style="width:0%"></div></div>
+<div style="text-align:center;margin-bottom:16px;font-size:12px">نسبة السداد: <strong id="payPct">0%</strong></div>
+<div class="pay-quick-btns" id="payQuickBtns"></div>
+<div class="form-grid" style="margin-top:16px">
+<div class="fg"><label>طريقة الدفع</label><select class="fc" id="payMethod" onchange="togglePayChk()"><option value="cash">💵 كاش</option><option value="check">📝 شيك</option><option value="transfer">🏦 تحويل بنكي</option></select></div>
+<div class="fg"><label>المبلغ <span class="req">*</span></label><input type="number" class="fc" id="payAmt" step="0.01" style="font-size:18px;font-weight:700;text-align:center" oninput="updatePayCalc()"></div>
+<div class="fg"><label>تاريخ</label><input type="date" class="fc" id="payDt"></div>
+</div>
+<div style="margin-top:12px;padding:14px;background:var(--slate-50);border-radius:12px;display:flex;justify-content:space-between;align-items:center">
+<span style="font-size:13px;color:var(--slate-600)">المتبقي بعد الدفعة:</span>
+<span style="font-size:20px;font-weight:900" id="payAfter">0.00</span>
+</div>
+<div id="payChkDiv" style="display:none;margin-top:16px;padding:16px;background:linear-gradient(135deg,#fffbeb,#fef3c7);border-radius:12px;border:2px solid #f59e0b">
+<div style="font-weight:700;margin-bottom:12px;color:#92400e">📝 بيانات الشيك</div>
+<div class="form-grid"><div class="fg"><label>رقم الشيك <span class="req">*</span></label><input class="fc" id="payChkNo"></div><div class="fg"><label>البنك <span class="req">*</span></label><input class="fc" id="payChkBank"></div><div class="fg"><label>الاستحقاق</label><input type="date" class="fc" id="payChkDue"></div></div>
+</div>
+<div style="margin-top:16px"><label style="font-size:12px;font-weight:600">ملاحظات</label><input class="fc" id="payNote"></div>
+</div>
+<div class="modal-f"><button class="btn btn-outline" onclick="cm('mPay')">إلغاء</button><button class="btn btn-green" onclick="confirmPay()" style="padding:12px 28px;font-size:15px">💰 تأكيد</button></div>
+</div></div>
+<script>
+let fbRef=null,D={cl:[],sp:[],it:[],wh:[],si:[],pi:[],chi:[],csh:[],cho:[],exp:[],c:{i:0,cl:0,sp:0,wh:0,cs:0,ex:0}},isOnline=false,saveTm=null,audioCtx=null;
+
+function playSound(t){try{if(!audioCtx){const C=window.AudioContext||window.webkitAudioContext;if(C)audioCtx=new C()}if(!audioCtx)return;if(audioCtx.state==='suspended')audioCtx.resume();const now=audioCtx.currentTime;[[880,0,.12],[1320,.13,.2]].forEach(n=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=n[0];g.gain.setValueAtTime(.0001,now+n[1]);g.gain.exponentialRampToValueAtTime(.35,now+n[1]+.01);g.gain.exponentialRampToValueAtTime(.0001,now+n[1]+n[2]);o.connect(g).connect(audioCtx.destination);o.start(now+n[1]);o.stop(now+n[1]+n[2])})}catch(e){}}
+
+function payToast(title,msg){const c=$('toastC'),t=document.createElement('div');t.className='toast2 pay';t.innerHTML='<div class="t2-icon">✅</div><div class="t2-text"><div class="t2-title">'+title+'</div><div class="t2-body">'+msg+'</div></div>';c.appendChild(t);setTimeout(function(){t.style.opacity='0';setTimeout(function(){t.remove()},400)},5000)}
+
+function initFB(){const stat=$('loadStatus');try{stat.textContent='🔗 جاري الاتصال...';firebase.initializeApp({apiKey:"AIzaSyAgnpw94khOVnUqJDTnf-pOwXFLss8IxFg",authDomain:"xsteel-dff34.firebaseapp.com",databaseURL:"https://xsteel-dff34-default-rtdb.firebaseio.com",projectId:"xsteel-dff34",storageBucket:"xsteel-dff34.firebasestorage.app",messagingSenderId:"155994273819",appId:"1:155994273819:web:9f5c058f813cd8627d60be"});const db=firebase.database();fbRef=db.ref('data');stat.textContent='📡 تحميل البيانات...';db.ref('.info/connected').on('value',function(s){isOnline=s.val()===true;syncUI()});fbRef.on('value',function(snap){const v=snap.val();if(v){D=v;fixD();localStorage.setItem('xsb',JSON.stringify(D))}render();hideLd()},function(err){stat.textContent='⚠️ تحميل محلي...';loadLocal();setTimeout(hideLd,1000)})}catch(e){stat.textContent='⚠️ وضع محلي';loadLocal();setTimeout(hideLd,1000)}}
+
+function fixD(){['cl','sp','it','wh','si','pi','chi','csh','cho','exp'].forEach(function(k){if(!D[k])D[k]=[]});if(!D.c)D.c={i:0,cl:0,sp:0,wh:0,cs:0,ex:0}}
+function loadLocal(){try{const b=localStorage.getItem('xsb');if(b)D=JSON.parse(b)}catch(e){}fixD();render()}
+function sv(){localStorage.setItem('xsb',JSON.stringify(D));syncUI('saving');clearTimeout(saveTm);saveTm=setTimeout(function(){if(fbRef){fbRef.set(D).then(function(){syncUI('online')}).catch(function(){syncUI('offline');toast('⚠️ حفظ محلي','t-err')})}else syncUI('local')},500);render()}
+function syncUI(s){const b=$('syncB'),t=$('syncT');if(s==='saving'){b.className='sync-badge saving';t.textContent='حفظ...';return}if(s==='online'||isOnline){b.className='sync-badge online';t.textContent='متصل ✅';return}if(s==='offline'){b.className='sync-badge offline';t.textContent='غير متصل';return}b.className='sync-badge local';t.textContent='محلي'}
+function hideLd(){$('loadOv').classList.add('hide')}
+
+function $(id){return document.getElementById(id)}
+function V(id,v){const el=$(id);if(el)el.value=v}
+function G(id){const el=$(id);return el?el.value.trim():''}
+function P(n,l){return String(n).padStart(l,'0')}
+function F(n){return parseFloat(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function Dt(d){return d?new Date(d).toLocaleDateString('ar-EG'):'—'}
+function om(id){$(id).classList.add('show')}
+function cm(id){$(id).classList.remove('show')}
+function toast(m,t){t=t||'t-info';const c=$('toastC'),e=document.createElement('div');e.className='toast '+t;e.innerHTML='<span>'+(t==='t-ok'?'✅':t==='t-err'?'❌':'ℹ️')+'</span><span>'+m+'</span>';c.appendChild(e);setTimeout(function(){e.remove()},3000)}
+function go(id,btn){document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});document.querySelectorAll('.nav-tab').forEach(function(t){t.classList.remove('active')});$('p-'+id).classList.add('active');if(btn)btn.classList.add('active')}
+function stab(id,btn){const pr=btn.closest('.page');pr.querySelectorAll('.scontent').forEach(function(c){c.classList.remove('active')});pr.querySelectorAll('.stab').forEach(function(t){t.classList.remove('active')});$('sc-'+id).classList.add('active');btn.classList.add('active')}
+function clk(){const n=new Date();$('cTime').textContent=n.toLocaleTimeString('ar-EG');$('cDate').textContent=n.toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}
+clk();setInterval(clk,1000);
+let cU=1;function togUser(){cU=cU===1?2:1;$('uAv').textContent=cU;$('uNm').textContent='مستخدم '+cU}
+
+function gIC(no){let t=0;D.chi.filter(function(c){return c.inv===no&&c.st==='تم التحصيل'}).forEach(function(c){t+=c.am});D.csh.filter(function(c){return c.inv===no}).forEach(function(c){t+=c.am});return t}
+function gCC(id){let t=0;D.chi.filter(function(c){return c.cl===id&&c.st==='تم التحصيل'}).forEach(function(c){t+=c.am});D.csh.filter(function(c){return c.cl===id}).forEach(function(c){t+=c.am});return t}
+function gIS(inv){const c=gIC(inv.no);if(c>=inv.gt)return{s:'مسدد ✅',c:'b-green',v:c,full:true};if(c>0)return{s:'جزئي ⏳',c:'b-amber',v:c,full:false};return{s:'غير مسدد',c:'b-red',v:0,full:false}}
+function gPC(no){let t=0;D.cho.filter(function(c){return c.inv===no&&c.st==='تم الصرف'}).forEach(function(c){t+=c.am});return t}
+function gPS(inv){const c=gPC(inv.no)||0;if(c>=inv.gt)return{s:'مسدد ✅',c:'b-green',v:c,full:true};if(c>0)return{s:'جزئي ⏳',c:'b-amber',v:c,full:false};return{s:'غير مسدد',c:'b-red',v:0,full:false}}
+function gSC(id){let t=0;D.cho.filter(function(c){return c.sp===id&&c.st==='تم الصرف'}).forEach(function(c){t+=c.am});return t}
+
+function pCl(){['sc','cic','csc','stCl'].forEach(function(id){const s=$(id);if(!s)return;const v=s.value;s.innerHTML='<option value="">اختر</option>'+D.cl.map(function(c){return'<option value="'+c.id+'">'+c.nm+'</option>'}).join('');s.value=v})}
+function pSp(){['ps','stSp'].forEach(function(id){const s=$(id);if(!s)return;const v=s.value;s.innerHTML='<option value="">اختر</option>'+D.sp.map(function(x){return'<option value="'+x.id+'">'+x.nm+'</option>'}).join('');s.value=v})}
+function pIt(){['sli','pli'].forEach(function(id){const s=$(id);if(!s)return;const v=s.value;s.innerHTML='<option value="">اختر</option>'+D.it.map(function(i){return'<option value="'+i.id+'">'+i.id+' - '+i.nm+' ('+i.un+')</option>'}).join('');s.value=v})}
+function pSI(){['cii','csi'].forEach(function(id){const s=$(id);if(!s)return;const v=s.value;s.innerHTML='<option value="">بدون</option>'+D.si.map(function(i){return'<option value="'+i.no+'">#'+i.no+' - '+i.cn+' ('+F(i.gt)+')</option>'}).join('');s.value=v})}
+
+function openCL(){V('cNm','');V('cPh','');V('cAd','');om('mCL')}
+function svCL(){const nm=G('cNm');if(!nm)return toast('أدخل الاسم','t-err');D.c.cl++;D.cl.push({id:'CL-'+P(D.c.cl,4),nm:nm,ph:G('cPh'),ad:G('cAd')});sv();cm('mCL');toast('تم ✅','t-ok');playSound('s')}
+function dCL(id){if(!confirm('حذف؟'))return;D.cl=D.cl.filter(function(x){return x.id!==id});sv()}
+
+function openSP(){V('spN','');V('spP','');V('spA','');om('mSP')}
+function svSP(){const nm=G('spN');if(!nm)return toast('أدخل الاسم','t-err');D.c.sp++;D.sp.push({id:'SP-'+P(D.c.sp,4),nm:nm,ph:G('spP'),ad:G('spA')});sv();cm('mSP');toast('تم ✅','t-ok');playSound('s')}
+function dSP(id){if(!confirm('حذف؟'))return;D.sp=D.sp.filter(function(x){return x.id!==id});sv()}
+
+function openIt(){V('iNm','');$('iCt').value='';$('iUn').value='';$('iCd').textContent='اختر الفئة';om('mIt')}
+function gCd(){const ct=$('iCt').value;if(!ct){$('iCd').textContent='اختر الفئة';return}$('iCd').textContent=ct+'-'+P(D.it.filter(function(i){return i.ct===ct}).length+1,4)}
+function svIt(){const nm=G('iNm'),ct=$('iCt').value,un=$('iUn').value;if(!nm||!ct||!un)return toast('أكمل','t-err');const cd=$('iCd').textContent;if(D.it.find(function(i){return i.id===cd}))return toast('موجود','t-err');D.it.push({id:cd,nm:nm,ct:ct,un:un});sv();cm('mIt');toast('تم ✅','t-ok');playSound('s')}
+function dIt(id){if(!confirm('حذف؟'))return;D.it=D.it.filter(function(x){return x.id!==id});sv()}
+
+function openWH(){V('wNm','');V('wLc','');om('mWH')}
+function svWH(){const nm=G('wNm');if(!nm)return toast('أدخل الاسم','t-err');D.c.wh++;D.wh.push({id:'WH-'+P(D.c.wh,4),nm:nm,loc:G('wLc')});sv();cm('mWH');toast('تم ✅','t-ok');playSound('s')}
+function dWH(id){if(!confirm('حذف؟'))return;D.wh=D.wh.filter(function(x){return x.id!==id});sv()}
+
+let sL=[],_es=null;
+function openSI(no){pCl();pIt();sL=[];_es=null;if(no){const i=D.si.find(function(x){return x.no===no});if(i){_es=no;V('sn',i.no);V('sd',i.dt);$('sc').value=i.cl;V('sdp',i.dp);V('svp',i.vp);sL=[].concat(i.ln||[]);$('mSIT').textContent='✏️ تعديل فاتورة #'+no}}else{V('sn','');V('sd',new Date().toISOString().split('T')[0]);$('sc').value='';V('sdp',0);V('svp',14);$('mSIT').textContent='➕ فاتورة مبيعات جديدة'}rSL();calcS();om('mSI')}
+function addSL(){const it=$('sli').value,q=parseFloat($('slq').value)||0,p=parseFloat($('slp').value)||0;if(!it||q<=0||p<=0)return toast('أكمل','t-err');const i=D.it.find(function(x){return x.id===it});sL.push({it:it,nm:i?i.nm:it,q:q,p:p,t:q*p});$('sli').value='';V('slq','');V('slp','');V('slt','');rSL();calcS()}
+function rmSL(i){sL.splice(i,1);rSL();calcS()}
+function rSL(){const tb=$('slT');if(!sL.length){tb.innerHTML='<tr><td colspan="6" style="text-align:center;padding:20px;color:#94a3b8">لا توجد بنود</td></tr>';$('slS').textContent='0.00';return}let t=0;tb.innerHTML=sL.map(function(l,i){t+=l.t;return'<tr><td>'+(i+1)+'</td><td>'+l.nm+'</td><td class="amt amt-blue">'+F(l.q)+'</td><td class="amt amt-purple">'+F(l.p)+'</td><td class="amt amt-green">'+F(l.t)+'</td><td><button class="btn btn-sm btn-red" onclick="rmSL('+i+')">✕</button></td></tr>'}).join('');$('slS').textContent=F(t)}
+function calcS(){const b=sL.reduce(function(s,l){return s+l.t},0),dp=parseFloat($('sdp').value)||0,vp=parseFloat($('svp').value)||0,da=b*dp/100,ad=b-da,va=ad*vp/100,gt=ad+va;V('sb',b.toFixed(2));V('sda',da.toFixed(2));V('sad',ad.toFixed(2));V('sva',va.toFixed(2));$('sgt').textContent=F(gt)+' جنيه'}
+function saveSI(){const no=G('sn'),dt=$('sd').value,cl=$('sc').value;if(!no||!dt||!cl)return toast('أكمل','t-err');if(!sL.length)return toast('أضف بنود','t-err');if(!_es&&D.si.find(function(i){return i.no===no}))return toast('رقم موجود','t-err');const b=sL.reduce(function(s,l){return s+l.t},0),dp=parseFloat($('sdp').value)||0,vp=parseFloat($('svp').value)||0,da=b*dp/100,ad=b-da,va=ad*vp/100,gt=ad+va;const c=D.cl.find(function(x){return x.id===cl});const inv={no:no,dt:dt,cl:cl,cn:c?c.nm:'',ln:[].concat(sL),bs:b,dp:dp,da:da,ad:ad,vp:vp,va:va,gt:gt};if(_es){const idx=D.si.findIndex(function(i){return i.no===_es});if(idx>=0)D.si[idx]=inv}else D.si.push(inv);sv();cm('mSI');toast('تم ✅','t-ok');playSound('s')}
+function dSI(no){if(!confirm('حذف؟'))return;D.si=D.si.filter(function(i){return i.no!==no});sv()}
+
+let pL=[],_ep=null;
+function openPI(no){pSp();pIt();pL=[];_ep=null;if(no){const i=D.pi.find(function(x){return x.no===no});if(i){_ep=no;V('pn',i.no);V('pd',i.dt);$('ps').value=i.sp;V('pdp',i.dp);V('pvp',i.vp);pL=[].concat(i.ln||[]);$('mPIT').textContent='✏️ تعديل فاتورة #'+no}}else{V('pn','');V('pd',new Date().toISOString().split('T')[0]);$('ps').value='';V('pdp',0);V('pvp',14);$('mPIT').textContent='➕ فاتورة شراء جديدة'}rPL();calcP();om('mPI')}
+function addPL(){const it=$('pli').value,q=parseFloat($('plq').value)||0,p=parseFloat($('plp').value)||0;if(!it||q<=0||p<=0)return toast('أكمل','t-err');const i=D.it.find(function(x){return x.id===it});pL.push({it:it,nm:i?i.nm:it,q:q,p:p,t:q*p});$('pli').value='';V('plq','');V('plp','');V('plt','');rPL();calcP()}
+function rmPL(i){pL.splice(i,1);rPL();calcP()}
+function rPL(){const tb=$('plT');if(!pL.length){tb.innerHTML='<tr><td colspan="6" style="text-align:center;padding:20px;color:#94a3b8">لا توجد</td></tr>';$('plS').textContent='0.00';return}let t=0;tb.innerHTML=pL.map(function(l,i){t+=l.t;return'<tr><td>'+(i+1)+'</td><td>'+l.nm+'</td><td class="amt amt-blue">'+F(l.q)+'</td><td class="amt amt-purple">'+F(l.p)+'</td><td class="amt amt-green">'+F(l.t)+'</td><td><button class="btn btn-sm btn-red" onclick="rmPL('+i+')">✕</button></td></tr>'}).join('');$('plS').textContent=F(t)}
+function calcP(){const b=pL.reduce(function(s,l){return s+l.t},0),dp=parseFloat($('pdp').value)||0,vp=parseFloat($('pvp').value)||0,da=b*dp/100,ad=b-da,va=ad*vp/100,gt=ad+va;V('pb',b.toFixed(2));V('pda',da.toFixed(2));V('pad',ad.toFixed(2));V('pva',va.toFixed(2));$('pgt').textContent=F(gt)+' جنيه'}
+function savePI(){const no=G('pn'),dt=$('pd').value,sp=$('ps').value;if(!no||!dt||!sp)return toast('أكمل','t-err');if(!pL.length)return toast('أضف بنود','t-err');if(!_ep&&D.pi.find(function(i){return i.no===no}))return toast('رقم موجود','t-err');const b=pL.reduce(function(s,l){return s+l.t},0),dp=parseFloat($('pdp').value)||0,vp=parseFloat($('pvp').value)||0,da=b*dp/100,ad=b-da,va=ad*vp/100,gt=ad+va;const s=D.sp.find(function(x){return x.id===sp});const inv={no:no,dt:dt,sp:sp,sn:s?s.nm:'',ln:[].concat(pL),bs:b,dp:dp,da:da,ad:ad,vp:vp,va:va,gt:gt};if(_ep){const idx=D.pi.findIndex(function(i){return i.no===_ep});if(idx>=0)D.pi[idx]=inv}else D.pi.push(inv);sv();cm('mPI');toast('تم ✅','t-ok');playSound('s')}
+function dPI(no){if(!confirm('حذف؟'))return;D.pi=D.pi.filter(function(i){return i.no!==no});sv()}
+
+let payInv=null,payType='sale',payRemainVal=0;
+function openPay(no,type){payType=type||'sale';const inv=payType==='sale'?D.si.find(function(x){return x.no===no}):D.pi.find(function(x){return x.no===no});if(!inv)return toast('غير موجودة','t-err');payInv=inv;const collected=payType==='sale'?gIC(no):gPC(no);payRemainVal=Math.max(0,inv.gt-collected);const pct=inv.gt>0?Math.min(100,collected/inv.gt*100):0;$('payNo').textContent='#'+no;$('payTotal').textContent=F(inv.gt);$('payPaid').textContent=F(collected);$('payRemain').textContent=F(payRemainVal);$('payBar').style.width=pct+'%';$('payPct').textContent=pct.toFixed(0)+'%';let btns='';if(payRemainVal>0){btns+='<button class="pay-quick-btn active" onclick="setPayAmt('+payRemainVal+')">💰 سداد كامل ('+F(payRemainVal)+')</button>';if(payRemainVal>100){btns+='<button class="pay-quick-btn" onclick="setPayAmt('+(payRemainVal/2)+')">نصف ('+F(payRemainVal/2)+')</button>';btns+='<button class="pay-quick-btn" onclick="setPayAmt('+(payRemainVal/4)+')">ربع ('+F(payRemainVal/4)+')</button>'}}$('payQuickBtns').innerHTML=btns;V('payAmt',payRemainVal.toFixed(2));V('payDt',new Date().toISOString().split('T')[0]);V('payNote','');V('payChkNo','');V('payChkBank','');V('payChkDue',new Date().toISOString().split('T')[0]);$('payMethod').value='cash';$('payChkDiv').style.display='none';updatePayCalc();om('mPay')}
+function setPayAmt(v){V('payAmt',v.toFixed(2));updatePayCalc();document.querySelectorAll('.pay-quick-btn').forEach(function(b){b.classList.remove('active')});if(event&&event.target)event.target.classList.add('active')}
+function updatePayCalc(){const amt=parseFloat($('payAmt').value)||0;const after=Math.max(0,payRemainVal-amt);$('payAfter').textContent=F(after);$('payAfter').style.color=after<=0?'#059669':'#dc2626'}
+function togglePayChk(){$('payChkDiv').style.display=$('payMethod').value==='check'?'block':'none'}
+function confirmPay(){if(!payInv)return;const amt=parseFloat($('payAmt').value)||0;if(amt<=0)return toast('أدخل مبلغ صحيح','t-err');const dt=$('payDt').value||new Date().toISOString().split('T')[0];const note=G('payNote'),method=$('payMethod').value;if(method==='check'&&(!G('payChkNo')||!G('payChkBank')))return toast('أدخل بيانات الشيك','t-err');const pName=payType==='sale'?payInv.cn:payInv.sn;const pId=payType==='sale'?payInv.cl:payInv.sp;if(payType==='sale'){if(method==='check'){D.chi.push({id:'CI'+Date.now(),no:G('payChkNo'),cl:pId,cn:pName,inv:payInv.no,am:amt,dd:$('payChkDue').value,st:'تم التحصيل',note:note,method:'check',bank:G('payChkBank')})}else{D.c.cs=(D.c.cs||0)+1;D.csh.push({id:'CS'+P(D.c.cs,4),cl:pId,cn:pName,inv:payInv.no,am:amt,dt:dt,note:note,method:method})}}else{D.cho.push({id:'CO'+Date.now(),no:method==='check'?G('payChkNo'):'PAY-'+Date.now(),to:pName,sp:pId,inv:payInv.no,am:amt,dd:method==='check'?$('payChkDue').value:dt,st:'تم الصرف',note:note,method:method})}sv();cm('mPay');playSound('s');const newC=payType==='sale'?gIC(payInv.no):gPC(payInv.no);const full=newC>=payInv.gt;payToast(full?'✅ مسدد بالكامل!':'✅ تم تسجيل الدفعة',(payType==='sale'?'العميل':'المورد')+' "'+pName+'" - '+F(amt)+' ج.م'+(full?' - تم السداد ✓':''));payInv=null}
+
+function openCI(){pCl();pSI();V('cin','');$('cic').value='';$('cii').value='';V('cia','');V('cid','');$('cis').value='تحت التحصيل';om('mCI')}
+function svCI(){const no=G('cin'),cl=$('cic').value,am=parseFloat($('cia').value)||0;if(!no||!cl||am<=0)return toast('أكمل','t-err');const c=D.cl.find(function(x){return x.id===cl});D.chi.push({id:'CI'+Date.now(),no:no,cl:cl,cn:c?c.nm:'',inv:$('cii').value||'',am:am,dd:$('cid').value,st:$('cis').value});sv();cm('mCI');toast('تم ✅','t-ok');playSound('s')}
+function dCI(id){if(!confirm('حذف؟'))return;D.chi=D.chi.filter(function(c){return c.id!==id});sv()}
+function tCI(id){const c=D.chi.find(function(x){return x.id===id});if(c){c.st=c.st==='تم التحصيل'?'تحت التحصيل':'تم التحصيل';sv();toast(c.st,'t-ok')}}
+
+function openCS(){pCl();pSI();$('csc').value='';$('csi').value='';V('csa','');V('csd',new Date().toISOString().split('T')[0]);om('mCS')}
+function svCS(){const cl=$('csc').value,am=parseFloat($('csa').value)||0;if(!cl||am<=0)return toast('أكمل','t-err');D.c.cs=(D.c.cs||0)+1;const c=D.cl.find(function(x){return x.id===cl});D.csh.push({id:'CS'+P(D.c.cs,4),cl:cl,cn:c?c.nm:'',inv:$('csi').value||'',am:am,dt:$('csd').value});sv();cm('mCS');toast('تم ✅','t-ok');playSound('s')}
+function dCS(id){if(!confirm('حذف؟'))return;D.csh=D.csh.filter(function(c){return c.id!==id});sv()}
+
+function openCO(){V('con','');V('cot','');V('coa','');V('cod','');$('cos').value='لم يصرف';om('mCO')}
+function svCO(){const no=G('con'),to=G('cot'),am=parseFloat($('coa').value)||0;if(!no||!to||am<=0)return toast('أكمل','t-err');const spM=D.sp.find(function(s){return s.nm===to});D.cho.push({id:'CO'+Date.now(),no:no,to:to,sp:spM?spM.id:'',am:am,dd:$('cod').value,st:$('cos').value});sv();cm('mCO');toast('تم ✅','t-ok');playSound('s')}
+function dCO(id){if(!confirm('حذف؟'))return;D.cho=D.cho.filter(function(c){return c.id!==id});sv()}
+function tCO(id){const c=D.cho.find(function(x){return x.id===id});if(c){c.st=c.st==='تم الصرف'?'لم يصرف':'تم الصرف';sv()}}
+
+function openEX(){$('ext').value='';V('exa','');V('exd',new Date().toISOString().split('T')[0]);V('exs','');om('mEX')}
+function svEX(){const tp=$('ext').value,am=parseFloat($('exa').value)||0;if(!tp||am<=0)return toast('أكمل','t-err');D.c.ex=(D.c.ex||0)+1;D.exp.push({id:'EX'+P(D.c.ex,4),tp:tp,am:am,dt:$('exd').value,ds:G('exs')});sv();cm('mEX');toast('تم ✅','t-ok');playSound('s')}
+function dEX(id){if(!confirm('حذف؟'))return;D.exp=D.exp.filter(function(e){return e.id!==id});sv()}
+
+function expCSV(t){const d=t==='s'?D.si:D.pi;if(!d.length)return toast('لا توجد','t-err');let csv='\uFEFF رقم,تاريخ,'+(t==='s'?'عميل':'مورد')+',أساسي,خصم,بعد الخصم,ق.م,شامل\n';d.forEach(function(i){csv+='"'+i.no+'","'+i.dt+'","'+(t==='s'?i.cn:i.sn)+'","'+i.bs+'","'+i.da+'","'+i.ad+'","'+i.va+'","'+i.gt+'"\n'});const b=new Blob([csv],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(t==='s'?'sales':'purchases')+'.csv';a.click();toast('تم ✅','t-ok')}
+
+function prI(no,t){const i=t==='s'?D.si.find(function(x){return x.no===no}):D.pi.find(function(x){return x.no===no});if(!i)return;const s=t==='s'?gIS(i):null;const ln=(i.ln||[]).map(function(l,j){return'<tr><td>'+(j+1)+'</td><td>'+l.nm+'</td><td>'+F(l.q)+'</td><td>'+F(l.p)+'</td><td>'+F(l.t)+'</td></tr>'}).join('');const w=window.open('','_blank');w.document.write('<html dir=rtl><head><meta charset=UTF-8><style>body{font-family:Arial;padding:30px}h1{color:#1e1b4b;text-align:center}h2{color:#2563eb;text-align:center}table{width:100%;border-collapse:collapse;margin:15px 0}th{background:#1e1b4b;color:#fff;padding:8px}td{padding:8px;border-bottom:1px solid #e2e8f0}.gr{background:#1e1b4b;color:#fff;font-size:16px}</style></head><body><h1>X STEEL PRO</h1><h2>'+(t==='s'?'فاتورة مبيعات':'فاتورة شراء')+'</h2><p><b>رقم:</b> '+i.no+' | <b>تاريخ:</b> '+Dt(i.dt)+' | <b>'+(t==='s'?'عميل':'مورد')+':</b> '+(t==='s'?i.cn:i.sn)+'</p><table><thead><tr><th>#</th><th>صنف</th><th>كمية</th><th>سعر</th><th>إجمالي</th></tr></thead><tbody>'+ln+'</tbody></table><table style="width:50%;margin-right:auto"><tr><td>أساسي</td><td>'+F(i.bs)+'</td></tr><tr><td>خصم</td><td>'+F(i.da)+'</td></tr><tr><td>بعد الخصم</td><td>'+F(i.ad)+'</td></tr><tr><td>ق.م</td><td>'+F(i.va)+'</td></tr><tr class="gr"><td>الشامل</td><td>'+F(i.gt)+' جنيه</td></tr></table></body></html>');w.document.close();w.setTimeout(function(){w.print()},500)}
+
+function genSt(){const cl=$('stCl').value,ct=$('stBody');if(!cl){ct.innerHTML='<div class="empty" style="padding:30px"><h4>اختر عميل</h4></div>';return}let r=[];D.si.filter(function(i){return i.cl===cl}).forEach(function(i){const s=gIS(i);r.push({d:i.dt,t:'فاتورة #'+i.no,db:i.gt,cr:0,is:s.s,ic:s.c})});D.chi.filter(function(c){return c.cl===cl&&c.st==='تم التحصيل'}).forEach(function(c){r.push({d:c.dd,t:'شيك #'+c.no,db:0,cr:c.am})});D.csh.filter(function(c){return c.cl===cl}).forEach(function(c){r.push({d:c.dt,t:'كاش #'+c.id,db:0,cr:c.am})});r.sort(function(a,b){return new Date(a.d)-new Date(b.d)});let bl=0;const ow=D.si.filter(function(i){return i.cl===cl}).reduce(function(s,i){return s+i.gt},0),co=gCC(cl),ap=ow>0&&co>=ow;const clD=D.cl.find(function(x){return x.id===cl});let h='<div style="padding:16px;background:linear-gradient(to left,#eff6ff,#fff);border-bottom:2px solid #3b82f6"><h4 style="color:#1e40af;margin:0">📋 كشف حساب: '+(clD?clD.nm:'')+'</h4></div><div class="tw"><table><thead class="th-purple"><tr><th>تاريخ</th><th>بيان</th><th>مدين</th><th>دائن</th><th>رصيد</th><th>حالة</th></tr></thead><tbody>';if(!r.length)h+='<tr><td colspan="6" class="empty">لا توجد حركات</td></tr>';else r.forEach(function(x){bl+=x.db-x.cr;h+='<tr><td>'+Dt(x.d)+'</td><td>'+x.t+'</td><td class="amt amt-red">'+(x.db?F(x.db):'—')+'</td><td class="amt amt-green">'+(x.cr?F(x.cr):'—')+'</td><td class="amt '+(bl>0?'amt-red':'amt-green')+'" style="font-weight:900">'+F(bl)+'</td><td>'+(x.is?'<span class="badge '+x.ic+'">'+x.is+'</span>':'—')+'</td></tr>'});h+='</tbody><tfoot><tr><td colspan="4">الرصيد النهائي</td><td class="amt '+(bl>0?'amt-red':'amt-green')+'" style="font-size:18px">'+F(bl)+'</td><td>'+(ap?'<span class="badge badge-paid">✅ مسدد</span>':'<span class="badge b-red">❌ مستحق</span>')+'</td></tr></tfoot></table></div>';ct.innerHTML=h}
+
+function genSpSt(){const sp=$('stSp').value,ct=$('stSpBody');if(!sp){ct.innerHTML='<div class="empty" style="padding:30px"><h4>اختر مورد</h4></div>';return}let r=[];D.pi.filter(function(i){return i.sp===sp}).forEach(function(i){const s=gPS(i);r.push({d:i.dt,t:'فاتورة شراء #'+i.no,db:i.gt,cr:0,is:s.s,ic:s.c})});D.cho.filter(function(c){return c.sp===sp&&c.st==='تم الصرف'}).forEach(function(c){r.push({d:c.dd,t:'دفعة #'+c.no,db:0,cr:c.am})});r.sort(function(a,b){return new Date(a.d)-new Date(b.d)});let bl=0;const ow=D.pi.filter(function(i){return i.sp===sp}).reduce(function(s,i){return s+i.gt},0),pd=gSC(sp),ap=ow>0&&pd>=ow;const spD=D.sp.find(function(x){return x.id===sp});let h='<div style="padding:16px;background:linear-gradient(to left,#ecfdf5,#fff);border-bottom:2px solid #10b981"><h4 style="color:#065f46;margin:0">📋 كشف حساب: '+(spD?spD.nm:'')+'</h4></div><div class="tw"><table><thead class="th-green"><tr><th>تاريخ</th><th>بيان</th><th>مدين</th><th>دائن</th><th>رصيد</th><th>حالة</th></tr></thead><tbody>';if(!r.length)h+='<tr><td colspan="6" class="empty">لا توجد حركات</td></tr>';else r.forEach(function(x){bl+=x.db-x.cr;h+='<tr><td>'+Dt(x.d)+'</td><td>'+x.t+'</td><td class="amt amt-red">'+(x.db?F(x.db):'—')+'</td><td class="amt amt-green">'+(x.cr?F(x.cr):'—')+'</td><td class="amt '+(bl>0?'amt-red':'amt-green')+'" style="font-weight:900">'+F(bl)+'</td><td>'+(x.is?'<span class="badge '+x.ic+'">'+x.is+'</span>':'—')+'</td></tr>'});h+='</tbody><tfoot><tr><td colspan="4">الرصيد النهائي</td><td class="amt '+(bl>0?'amt-red':'amt-green')+'" style="font-size:18px">'+F(bl)+'</td><td>'+(ap?'<span class="badge badge-paid">✅ مسدد</span>':'<span class="badge b-red">❌ مستحق له</span>')+'</td></tr></tfoot></table></div>';ct.innerHTML=h}
+
+function render(){
+const ts=D.si.reduce(function(s,i){return s+i.gt},0),tp=D.pi.reduce(function(s,i){return s+i.gt},0);
+const tc=D.chi.filter(function(c){return c.st==='تم التحصيل'}).reduce(function(s,c){return s+c.am},0)+D.csh.reduce(function(s,c){return s+c.am},0);
+const te=D.exp.reduce(function(s,e){return s+e.am},0);
+$('dS').textContent=F(ts);$('dP').textContent=F(tp);$('dC').textContent=F(tc);$('dPr').textContent=F(ts-tp-te);
+
+$('dST').innerHTML=D.si.length?D.si.slice(-5).reverse().map(function(i){const s=gIS(i);return'<tr class="'+(s.full?'paid-row':'')+'"><td>'+i.no+(s.full?'<span class="paid-check">✓</span>':'')+'</td><td>'+i.cn+'</td><td class="amt amt-blue">'+F(i.gt)+'</td><td><span class="badge '+(s.full?'badge-paid':s.c)+'">'+s.s+'</span></td></tr>'}).join(''):'<tr><td colspan="4" class="empty">لا توجد</td></tr>';
+
+$('dIK').innerHTML=D.it.length?D.it.slice(0,5).map(function(i){let pq=0,sq=0;D.pi.forEach(function(x){(x.ln||[]).forEach(function(l){if(l.it===i.id)pq+=l.q})});D.si.forEach(function(x){(x.ln||[]).forEach(function(l){if(l.it===i.id)sq+=l.q})});const r=pq-sq;return'<tr><td>'+i.id+'</td><td>'+i.nm+'</td><td class="amt '+(r<0?'amt-red':'amt-green')+'" style="font-weight:800">'+F(r)+'</td><td>'+(r<0?'<span class="badge b-red">سالب</span>':r===0?'<span class="badge b-amber">صفر</span>':'<span class="badge b-green">متوفر</span>')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="empty">لا توجد</td></tr>';
+
+$('siT').innerHTML=D.si.length?D.si.map(function(i){const s=gIS(i);const rm=i.gt-s.v;return'<tr class="'+(s.full?'paid-row':'')+'"><td><strong>'+i.no+'</strong>'+(s.full?'<span class="paid-check">✓</span>':'')+'</td><td>'+Dt(i.dt)+'</td><td>'+i.cn+'</td><td class="amt amt-blue">'+F(i.bs)+'</td><td class="amt amt-red">'+F(i.da)+'</td><td class="amt amt-purple">'+F(i.ad)+'</td><td class="amt" style="color:#d97706">'+F(i.va)+'</td><td class="amt amt-green amt-big">'+F(i.gt)+'</td><td class="amt amt-green">'+F(s.v)+'</td><td class="amt '+(rm<=0?'amt-green':'amt-red')+'" style="font-weight:900">'+F(rm)+'</td><td><span class="badge '+(s.full?'badge-paid':s.c)+'">'+s.s+'</span></td><td><button class="btn btn-sm btn-outline" onclick="openSI(\''+i.no+'\')">✏️</button> <button class="btn btn-sm btn-outline" onclick="prI(\''+i.no+'\',\'s\')">🖨️</button> '+(!s.full?'<button class="btn btn-sm btn-amber" onclick="openPay(\''+i.no+'\',\'sale\')">💰</button>':'')+' <button class="btn btn-sm btn-red" onclick="dSI(\''+i.no+'\')">🗑️</button></td></tr>'}).join(''):'<tr><td colspan="12"><div class="empty"><h4>لا توجد فواتير</h4></div></td></tr>';
+
+$('piT').innerHTML=D.pi.length?D.pi.map(function(i){const s=gPS(i);const rm=i.gt-s.v;return'<tr class="'+(s.full?'paid-row':'')+'"><td><strong style="color:#059669">'+i.no+'</strong>'+(s.full?'<span class="paid-check">✓</span>':'')+'</td><td>'+Dt(i.dt)+'</td><td>'+i.sn+'</td><td class="amt amt-blue">'+F(i.bs)+'</td><td class="amt amt-red">'+F(i.da)+'</td><td class="amt amt-purple">'+F(i.ad)+'</td><td class="amt" style="color:#d97706">'+F(i.va)+'</td><td class="amt amt-green amt-big">'+F(i.gt)+'</td><td class="amt amt-green">'+F(s.v)+'</td><td class="amt '+(rm<=0?'amt-green':'amt-red')+'" style="font-weight:900">'+F(rm)+'</td><td><span class="badge '+(s.full?'badge-paid':s.c)+'">'+s.s+'</span></td><td><button class="btn btn-sm btn-outline" onclick="openPI(\''+i.no+'\')">✏️</button> <button class="btn btn-sm btn-outline" onclick="prI(\''+i.no+'\',\'p\')">🖨️</button> '+(!s.full?'<button class="btn btn-sm btn-amber" onclick="openPay(\''+i.no+'\',\'purchase\')">💰</button>':'')+' <button class="btn btn-sm btn-red" onclick="dPI(\''+i.no+'\')">🗑️</button></td></tr>'}).join(''):'<tr><td colspan="12"><div class="empty"><h4>لا توجد فواتير</h4></div></td></tr>';
+
+const cn={STL:'حديد',ALM:'ألمنيوم',CPR:'نحاس',PPE:'مواسير',SHT:'ألواح',OTH:'أخرى'};
+$('itT').innerHTML=D.it.length?D.it.map(function(i){return'<tr><td><span style="font-family:monospace;font-weight:800;color:#7c3aed;background:#ede9fe;padding:2px 8px;border-radius:6px">'+i.id+'</span></td><td>'+i.nm+'</td><td><span class="badge b-blue">'+(cn[i.ct]||i.ct)+'</span></td><td><span class="badge b-purple">'+i.un+'</span></td><td><button class="btn btn-sm btn-red" onclick="dIt(\''+i.id+'\')">🗑️</button></td></tr>'}).join(''):'<tr><td colspan="5"><div class="empty"><h4>لا توجد</h4></div></td></tr>';
+
+$('whT').innerHTML=D.wh.length?D.wh.map(function(w){return'<tr><td>'+w.id+'</td><td>'+w.nm+'</td><td>'+(w.loc||'—')+'</td><td><button class="btn btn-sm btn-red" onclick="dWH(\''+w.id+'\')">🗑️</button></td></tr>'}).join(''):'<tr><td colspan="4"><div class="empty"><h4>لا توجد</h4></div></td></tr>';
+
+$('skT').innerHTML=D.it.length?D.it.map(function(i){let pq=0,sq=0;D.pi.forEach(function(x){(x.ln||[]).forEach(function(l){if(l.it===i.id)pq+=l.q})});D.si.forEach(function(x){(x.ln||[]).forEach(function(l){if(l.it===i.id)sq+=l.q})});const r=pq-sq;return'<tr><td>'+i.id+'</td><td>'+i.nm+'</td><td><span class="badge b-purple">'+i.un+'</span></td><td class="amt amt-green">'+F(pq)+'</td><td class="amt amt-red">'+F(sq)+'</td><td class="amt '+(r<0?'amt-red':'amt-green')+'" style="font-size:16px;font-weight:900">'+F(r)+'</td><td>'+(r<0?'<span class="badge b-red">⚠️ سالب</span>':r===0?'<span class="badge b-amber">صفر</span>':'<span class="badge b-green">✅</span>')+'</td></tr>'}).join(''):'<tr><td colspan="7"><div class="empty"><h4>لا توجد</h4></div></td></tr>';
+
+$('ciT').innerHTML=D.chi.length?D.chi.map(function(c){return'<tr><td>'+c.no+'</td><td>'+(c.cn||'—')+'</td><td>'+(c.inv?'<span class="badge b-blue">'+c.inv+'</span>':'—')+'</td><td class="amt amt-green">'+F(c.am)+'</td><td>'+Dt(c.dd)+'</td><td><span class="badge '+(c.st==='تم التحصيل'?'b-green':'b-amber')+'" style="cursor:pointer" onclick="tCI(\''+c.id+'\')">'+c.st+'</span></td><td><button class="btn btn-sm btn-red" onclick="dCI(\''+c.id+'\')">🗑️</button></td></tr>'}).join(''):'<tr><td colspan="7"><div class="empty"><h4>لا توجد</h4></div></td></tr>';
+
+$('csT').innerHTML=D.csh.length?D.csh.map(function(c){return'<tr><td>'+c.id+'</td><td>'+(c.cn||'—')+'</td><td>'+(c.inv?'<span class="badge b-blue">'+c.inv+'</span>':'—')+'</td><td class="amt amt-green">'+F(c.am)+'</td><td>'+Dt(c.dt)+'</td><td><button class="btn btn-sm btn-red" onclick="dCS(\''+c.id+'\')">🗑️</button></td></tr>'}).join(''):'<tr><td colspan="6"><div class="empty"><h4>لا توجد</h4></div></td></tr>';
+
+$('coT').innerHTML=D.cho.length?D.cho.map(function(c){return'<tr><td>'+c.no+'</td><td>'+(c.to||'—')+'</td><td class="amt amt-red">'+F(c.am)+'</td><td>'+Dt(c.dd)+'</td><td><span class="badge '+(c.st==='تم الصرف'?'b-red':'b-amber')+'" style="cursor:pointer" onclick="tCO(\''+c.id+'\')">'+c.st+'</span></td><td><button class="btn btn-sm btn-red" onclick="dCO(\''+c.id+'\')">🗑️</button></td></tr>'}).join(''):'<tr><td colspan="6"><div class="empty"><h4>لا توجد</h4></div></td></tr>';
+
+const s1=D.chi.filter(function(c){return c.st==='تم التحصيل'}).reduce(function(s,c){return s+c.am},0),s2=D.csh.reduce(function(s,c){return s+c.am},0),s3=D.cho.filter(function(c){return c.st==='تم الصرف'}).reduce(function(s,c){return s+c.am},0);
+$('sm1').textContent=F(s1);$('sm2').textContent=F(s2);$('sm3').textContent=F(s3);$('sm4').textContent=F(s1+s2-s3);
+
+$('exT').innerHTML=D.exp.length?D.exp.map(function(e){return'<tr><td>'+e.id+'</td><td>'+Dt(e.dt)+'</td><td><span class="badge b-purple">'+e.tp+'</span></td><td>'+(e.ds||'—')+'</td><td class="amt amt-red">'+F(e.am)+'</td><td><button class="btn btn-sm btn-red" onclick="dEX(\''+e.id+'\')">🗑️</button></td></tr>'}).join(''):'<tr><td colspan="6"><div class="empty"><h4>لا توجد</h4></div></td></tr>';
+
+$('clT').innerHTML=D.cl.length?D.cl.map(function(c){const ow=D.si.filter(function(i){return i.cl===c.id}).reduce(function(s,i){return s+i.gt},0),co=gCC(c.id),rm=ow-co,ap=ow>0&&rm<=0;return'<tr class="'+(ap?'paid-row':'')+'"><td>'+c.id+'</td><td style="font-weight:700">'+c.nm+(ap?'<span class="paid-check">✓</span>':'')+'</td><td>'+(c.ph||'—')+'</td><td class="amt amt-blue">'+F(ow)+'</td><td class="amt amt-green">'+F(co)+'</td><td class="amt '+(rm>0?'amt-red':'amt-green')+'" style="font-weight:900">'+F(rm)+'</td><td>'+(ow===0?'<span class="badge b-blue">—</span>':ap?'<span class="badge badge-paid">مسدد ✅</span>':'<span class="badge b-red">مستحق ❌</span>')+'</td><td><button class="btn btn-sm btn-red" onclick="dCL(\''+c.id+'\')">🗑️</button></td></tr>'}).join(''):'<tr><td colspan="8"><div class="empty"><h4>لا يوجد</h4></div></td></tr>';
+
+$('spT').innerHTML=D.sp.length?D.sp.map(function(s){const ow=D.pi.filter(function(i){return i.sp===s.id}).reduce(function(sum,i){return sum+i.gt},0),pd=gSC(s.id),rm=ow-pd,ap=ow>0&&rm<=0;return'<tr class="'+(ap?'paid-row':'')+'"><td>'+s.id+'</td><td style="font-weight:700">'+s.nm+(ap?'<span class="paid-check">✓</span>':'')+'</td><td>'+(s.ph||'—')+'</td><td class="amt amt-blue">'+F(ow)+'</td><td class="amt amt-green">'+F(pd)+'</td><td class="amt '+(rm>0?'amt-red':'amt-green')+'" style="font-weight:900">'+F(rm)+'</td><td>'+(ow===0?'<span class="badge b-blue">—</span>':ap?'<span class="badge badge-paid">مسدد ✅</span>':'<span class="badge b-red">مستحق له ❌</span>')+'</td><td><button class="btn btn-sm btn-red" onclick="dSP(\''+s.id+'\')">🗑️</button></td></tr>'}).join(''):'<tr><td colspan="8"><div class="empty"><h4>لا يوجد</h4></div></td></tr>';
+
+const now=new Date(),cy=now.getFullYear(),cmn=now.getMonth()+1;
+const mNames=['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const gp=ts-tp,np=gp-te;
+const totalVat=D.si.reduce(function(s,i){return s+(i.va||0)},0);
+const totalPVat=D.pi.reduce(function(s,i){return s+(i.va||0)},0);
+
+function mData(y,m){let ms=0,mp=0,me=0,mt=0,mpt=0,msc=0,mpc=0;D.si.forEach(function(i){const d=new Date(i.dt);if(d.getFullYear()===y&&d.getMonth()+1===m){ms+=i.gt;mt+=i.va||0;msc++}});D.pi.forEach(function(i){const d=new Date(i.dt);if(d.getFullYear()===y&&d.getMonth()+1===m){mp+=i.gt;mpt+=i.va||0;mpc++}});D.exp.forEach(function(e){const d=new Date(e.dt);if(d.getFullYear()===y&&d.getMonth()+1===m)me+=e.am});let mchi=0,mcsh=0;D.chi.filter(function(c){return c.st==='تم التحصيل'}).forEach(function(c){const d=new Date(c.dd);if(d.getFullYear()===y&&d.getMonth()+1===m)mchi+=c.am});D.csh.forEach(function(c){const d=new Date(c.dt);if(d.getFullYear()===y&&d.getMonth()+1===m)mcsh+=c.am});return{ms:ms,mp:mp,me:me,mt:mt,mpt:mpt,msc:msc,mpc:mpc,mgp:ms-mp,mnp:ms-mp-me,mcoll:mchi+mcsh}}
+
+const curM=mData(cy,cmn);
+let yearHtml='';
+for(let m=1;m<=12;m++){const md=mData(cy,m);if(md.ms>0||md.mp>0||md.me>0){const clr=md.mnp>=0?'#059669':'#dc2626';yearHtml+='<div style="background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;margin-bottom:12px"><div style="padding:12px 16px;background:linear-gradient(135deg,#1e40af,#3b82f6);color:#fff;font-weight:700;display:flex;justify-content:space-between"><span>'+mNames[m]+' '+cy+'</span><span style="font-size:12px;opacity:.8">'+(md.msc+md.mpc)+' فاتورة</span></div><div style="padding:14px 16px;font-size:12px"><div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f1f5f9"><span>📊 المبيعات ('+md.msc+')</span><span class="amt amt-blue">'+F(md.ms)+'</span></div><div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f1f5f9"><span>🛒 المشتريات ('+md.mpc+')</span><span class="amt amt-red">'+F(md.mp)+'</span></div><div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f1f5f9"><span>💸 المصروفات</span><span class="amt amt-red">'+F(md.me)+'</span></div><div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f1f5f9"><span>💰 التحصيل</span><span class="amt amt-green">'+F(md.mcoll)+'</span></div><div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f1f5f9"><span>📋 ض.ق.م مبيعات</span><span class="amt amt-purple">'+F(md.mt)+'</span></div><div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f1f5f9"><span>📋 ض.ق.م مشتريات</span><span class="amt amt-blue">'+F(md.mpt)+'</span></div><div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f1f5f9"><span>📋 صافي ض.ق.م</span><span class="amt" style="color:'+(md.mt-md.mpt>=0?'#dc2626':'#059669')+'">'+F(md.mt-md.mpt)+'</span></div><div style="display:flex;justify-content:space-between;padding:8px 0;font-weight:900;font-size:14px"><span>📈 صافي الربح</span><span style="color:'+clr+'">'+F(md.mnp)+'</span></div></div></div>'}}
+
+let expByType={};D.exp.forEach(function(e){if(!expByType[e.tp])expByType[e.tp]=0;expByType[e.tp]+=e.am});
+let expTypeHtml='';Object.keys(expByType).forEach(function(k){expTypeHtml+='<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f5f9"><span>'+k+'</span><span class="amt amt-red">'+F(expByType[k])+'</span></div>'});
+
+$('rpBody').innerHTML='<div class="card"><div class="card-head amber"><h3>📊 الملخص العام</h3></div><div style="padding:16px"><div class="sum-grid"><div class="sum-box sb-blue"><div class="sl">إجمالي المبيعات</div><div class="sv">'+F(ts)+'</div></div><div class="sum-box sb-green"><div class="sl">إجمالي المشتريات</div><div class="sv">'+F(tp)+'</div></div><div class="sum-box sb-red"><div class="sl">إجمالي المصروفات</div><div class="sv">'+F(te)+'</div></div><div class="sum-box sb-purple"><div class="sl">مجمل الربح</div><div class="sv">'+F(gp)+'</div></div><div class="sum-box sb-amber"><div class="sl">ض.ق.م محصلة</div><div class="sv">'+F(totalVat)+'</div></div><div class="sum-box sb-cyan"><div class="sl">ض.ق.م مدفوعة</div><div class="sv">'+F(totalPVat)+'</div></div></div><div style="margin-top:20px;padding:28px;background:'+(np>=0?'linear-gradient(135deg,#065f46,#10b981)':'linear-gradient(135deg,#9f1239,#f43f5e)')+';border-radius:16px;text-align:center;color:#fff"><div style="font-size:16px;opacity:.9">صافي الأرباح</div><div style="font-size:42px;font-weight:900">'+F(np)+' جنيه</div></div><div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px"><div style="padding:18px;background:linear-gradient(135deg,#fef3c7,#fffbeb);border-radius:12px;border:2px solid #f59e0b"><div style="font-weight:700;color:#92400e;margin-bottom:8px">🏛️ صافي ض.ق.م المستحقة</div><div style="font-size:24px;font-weight:900;color:#dc2626">'+F(totalVat-totalPVat)+' جنيه</div></div><div style="padding:18px;background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-radius:12px;border:2px solid #10b981"><div style="font-weight:700;color:#065f46;margin-bottom:8px">💰 إجمالي التحصيل</div><div style="font-size:24px;font-weight:900;color:#059669">'+F(tc)+' جنيه</div></div></div></div></div><div class="card"><div class="card-head blue"><h3>📅 تقرير '+mNames[cmn]+' '+cy+'</h3></div><div style="padding:16px"><div class="sum-grid"><div class="sum-box sb-blue"><div class="sl">مبيعات ('+curM.msc+')</div><div class="sv">'+F(curM.ms)+'</div></div><div class="sum-box sb-green"><div class="sl">مشتريات ('+curM.mpc+')</div><div class="sv">'+F(curM.mp)+'</div></div><div class="sum-box sb-red"><div class="sl">مصروفات</div><div class="sv">'+F(curM.me)+'</div></div><div class="sum-box sb-purple"><div class="sl">صافي الربح</div><div class="sv">'+F(curM.mnp)+'</div></div><div class="sum-box sb-amber"><div class="sl">ض.ق.م</div><div class="sv">'+F(curM.mt)+'</div></div><div class="sum-box sb-cyan"><div class="sl">تحصيل</div><div class="sv">'+F(curM.mcoll)+'</div></div></div></div></div>'+(expTypeHtml?'<div class="card"><div class="card-head rose"><h3>💸 المصروفات حسب النوع</h3></div><div style="padding:16px">'+expTypeHtml+'<div style="display:flex;justify-content:space-between;padding:8px 0;font-weight:900;font-size:15px;border-top:2px solid #e2e8f0;margin-top:8px"><span>الإجمالي</span><span class="amt amt-red">'+F(te)+'</span></div></div></div>':'')+'<div class="card"><div class="card-head purple"><h3>📈 التقرير الشهري لسنة '+cy+'</h3></div><div style="padding:16px">'+(yearHtml||'<div class="empty"><h4>لا توجد بيانات</h4></div>')+'</div></div>';
+
+pCl();pSp();pIt();pSI();
+}
+
+window.addEventListener('DOMContentLoaded',function(){initFB();setTimeout(function(){const ov=$('loadOv');if(!ov.classList.contains('hide')){$('loadStatus').textContent='⚠️ تحميل محلي...';loadLocal();setTimeout(hideLd,500)}},8000)});
+</script>
+</body>
+</html>
